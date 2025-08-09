@@ -1,0 +1,2733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人资产记录表 - 智能资产管理</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        window.jsPDF = window.jspdf.jsPDF;
+    </script>
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --primary-hover: #3a56d4;
+            --secondary-color: #7209b7;
+            --success-color: #4cc9f0;
+            --info-color: #4895ef;
+            --warning-color: #f8961e;
+            --danger-color: #f94144;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+            --backup-color: #7209b7;
+            --restore-color: #f8961e;
+            --chart-color-1: #4361ee;
+            --chart-color-2: #4cc9f0;
+            --chart-color-3: #4895ef;
+            --chart-color-4: #7209b7;
+            --chart-color-5: #f8961e;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            color: var(--dark-color);
+            padding-bottom: 60px; /* 为移动端底部按钮留出空间 */
+        }
+        
+        .card {
+            border-radius: 0.75rem;
+            box-shadow: 0 0.15rem 1rem 0 rgba(58, 59, 69, 0.1);
+            margin-bottom: 1.5rem;
+            border: none;
+            background-color: white;
+        }
+        
+        .card-header {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+            padding: 1rem 1.35rem;
+            border-bottom: none;
+            border-radius: 0.75rem 0.75rem 0 0 !important;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            font-weight: 500;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+        }
+        
+        .btn-outline-primary {
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+            font-weight: 500;
+        }
+        
+        .btn-outline-primary:hover {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger-color);
+            border-color: var(--danger-color);
+            font-weight: 500;
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+            border-color: var(--success-color);
+            font-weight: 500;
+        }
+        
+        .btn-backup {
+            background-color: var(--backup-color);
+            border-color: var(--backup-color);
+            color: white;
+            font-weight: 500;
+        }
+        
+        .btn-backup:hover {
+            background-color: #5a32a3;
+            border-color: #5a32a3;
+            color: white;
+        }
+        
+        .btn-outline-backup {
+            color: var(--backup-color);
+            border-color: var(--backup-color);
+            font-weight: 500;
+        }
+        
+        .btn-outline-backup:hover {
+            background-color: var(--backup-color);
+            border-color: var(--backup-color);
+            color: white;
+        }
+        
+        .btn-restore {
+            background-color: var(--restore-color);
+            border-color: var(--restore-color);
+            color: white;
+            font-weight: 500;
+        }
+        
+        .btn-restore:hover {
+            background-color: #e67300;
+            border-color: #e67300;
+            color: white;
+        }
+        
+        .btn-outline-restore {
+            color: var(--restore-color);
+            border-color: var(--restore-color);
+            font-weight: 500;
+        }
+        
+        .btn-outline-restore:hover {
+            background-color: var(--restore-color);
+            border-color: var(--restore-color);
+            color: white;
+        }
+        
+        .total-amount {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .table th {
+            background-color: rgba(67, 97, 238, 0.1);
+            font-weight: 600;
+            color: var(--dark-color);
+            position: relative;
+            border-top: none;
+        }
+        
+        .table-primary {
+            background-color: rgba(67, 97, 238, 0.15) !important;
+            transition: background-color 0.3s ease;
+        }
+        
+        .nav-pills .nav-link.active {
+            background-color: var(--primary-color);
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(67, 97, 238, 0.25);
+        }
+        
+        .logo {
+            color: var(--primary-color);
+            font-weight: 800;
+            font-size: 1.6rem;
+            letter-spacing: 0.05em;
+        }
+        
+        .amount-cell {
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .empty-state {
+            padding: 2.5rem 0;
+            text-align: center;
+            color: var(--secondary-color);
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: var(--secondary-color);
+        }
+        
+        .custom-category-container {
+            margin-top: 0.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .category-tag {
+            background-color: rgba(67, 97, 238, 0.1);
+            color: var(--primary-color);
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .category-tag:hover {
+            background-color: rgba(67, 97, 238, 0.2);
+        }
+        
+        .category-tag .delete-tag {
+            margin-left: 0.35rem;
+            color: var(--danger-color);
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.2s ease;
+        }
+        
+        .category-tag .delete-tag:hover {
+            opacity: 1;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+        }
+        
+        .alert-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+            box-shadow: 0 0.15rem 1rem 0 rgba(58, 59, 69, 0.2);
+            border: none;
+        }
+        
+        .badge-category {
+            background-color: rgba(67, 97, 238, 0.1);
+            color: var(--primary-color);
+            font-weight: 600;
+            padding: 0.35em 0.65em;
+            border-radius: 10px;
+        }
+        
+        /* 修复表单布局问题 */
+        .form-label + .input-group {
+            margin-top: 0.5rem;
+        }
+        
+        .form-text {
+            margin-top: 0.25rem;
+            display: block;
+        }
+        
+        .total-asset-pdf {
+            background-color: rgba(67, 97, 238, 0.1);
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-weight: bold;
+            text-align: right;
+            display: none;
+        }
+        
+        /* 排序按钮样式 */
+        .sort-buttons {
+            display: inline-flex;
+            flex-direction: column;
+            margin-left: 5px;
+        }
+        
+        .sort-btn {
+            padding: 0;
+            line-height: 0.5;
+            font-size: 0.7rem;
+            color: var(--secondary-color);
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .sort-btn:hover {
+            color: var(--primary-color);
+        }
+        
+        .sort-btn.active {
+            color: var(--primary-color);
+        }
+        
+        /* 重置按钮样式调整 */
+        .btn-reset {
+            background-color: #f8f9fa;
+            border-color: #dee2e6;
+            color: #495057;
+            font-weight: 600;
+        }
+        
+        .btn-reset:hover {
+            background-color: #e2e6ea;
+            border-color: #dae0e5;
+            color: #495057;
+        }
+        
+        /* 记录按钮样式调整 */
+        .record-btn {
+            background-color: rgba(67, 97, 238, 0.1);
+            color: var(--primary-color);
+            border: 1px solid rgba(67, 97, 238, 0.2);
+        }
+        
+        .record-btn:hover {
+            background-color: rgba(67, 97, 238, 0.2);
+            color: var(--primary-color);
+        }
+        
+        /* 操作按钮组样式 */
+        .action-btn-group {
+            display: flex;
+            gap: 0.35rem;
+        }
+        
+        .action-btn-group .btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .move-btn {
+            color: var(--secondary-color);
+            background-color: rgba(108, 117, 125, 0.1);
+            border-color: rgba(108, 117, 125, 0.2);
+        }
+        
+        .move-btn:hover {
+            color: var(--dark-color);
+            background-color: rgba(108, 117, 125, 0.2);
+        }
+        
+        .move-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* 资产名称下拉列表样式 */
+        #asset-name {
+            position: relative;
+        }
+        
+        .name-suggestions {
+            position: absolute;
+            z-index: 1000;
+            width: calc(100% - 30px);
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+            border: 1px solid #ced4da;
+            border-radius: 0.25rem;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            display: none;
+        }
+        
+        .name-suggestion-item {
+            padding: 0.375rem 0.75rem;
+            cursor: pointer;
+        }
+        
+        .name-suggestion-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        /* 图表容器样式 */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 1.5rem;
+        }
+        
+        .stats-card {
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background-color: white;
+            box-shadow: 0 0.15rem 1rem 0 rgba(58, 59, 69, 0.1);
+        }
+        
+        .stats-title {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+        
+        .stats-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .stats-change {
+            font-size: 0.8rem;
+            margin-top: 0.25rem;
+        }
+        
+        .stats-change.positive {
+            color: var(--success-color);
+        }
+        
+        .stats-change.negative {
+            color: var(--danger-color);
+        }
+        
+        /* 时间范围选择器 */
+        .time-range-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .time-range-btn {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            background-color: rgba(67, 97, 238, 0.1);
+            color: var(--primary-color);
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .time-range-btn:hover {
+            background-color: rgba(67, 97, 238, 0.2);
+        }
+        
+        .time-range-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        /* 目标进度条 */
+        .progress-goal {
+            height: 10px;
+            border-radius: 5px;
+            background-color: #e9ecef;
+            margin-top: 0.5rem;
+        }
+        
+        .progress-goal-bar {
+            height: 100%;
+            border-radius: 5px;
+            background-color: var(--primary-color);
+            transition: width 0.6s ease;
+        }
+        
+        /* 资产快照历史 */
+        .snapshot-history {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+        }
+        
+        .snapshot-item {
+            padding: 0.75rem;
+            border-bottom: 1px solid #e9ecef;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        
+        .snapshot-item:hover {
+            background-color: rgba(67, 97, 238, 0.05);
+        }
+        
+        .snapshot-item:last-child {
+            border-bottom: none;
+        }
+        
+        .snapshot-date {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .snapshot-amount {
+            font-weight: 700;
+        }
+        
+        /* 移动端底部操作栏 */
+        .mobile-bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: white;
+            padding: 10px;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            display: none;
+        }
+        
+        .mobile-bottom-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--dark-color);
+            text-decoration: none;
+            padding: 5px;
+        }
+        
+        .mobile-bottom-btn i {
+            font-size: 1.2rem;
+            margin-bottom: 3px;
+        }
+        
+        .mobile-bottom-btn.active {
+            color: var(--primary-color);
+        }
+        
+        /* 新增分类按钮样式 */
+        .add-category-btn {
+            color: var(--primary-color);
+            background-color: rgba(67, 97, 238, 0.1);
+            border: none;
+            border-radius: 4px;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
+        
+        .add-category-btn:hover {
+            background-color: rgba(67, 97, 238, 0.2);
+        }
+        
+        @media (max-width: 768px) {
+            .action-buttons {
+                gap: 0.5rem;
+            }
+            
+            .action-buttons .btn {
+                flex: 1 1 45%;
+                font-size: 0.85rem;
+                padding: 0.375rem 0.75rem;
+            }
+            
+            .total-amount {
+                font-size: 1.5rem;
+            }
+            
+            .sort-buttons {
+                display: none;
+            }
+            
+            .action-btn-group {
+                flex-direction: column;
+                gap: 0.25rem;
+            }
+            
+            .name-suggestions {
+                width: calc(100% - 15px);
+            }
+            
+            .chart-container {
+                height: 250px;
+            }
+            
+            .mobile-bottom-bar {
+                display: flex;
+                justify-content: space-around;
+            }
+            
+            .nav-pills {
+                display: none;
+            }
+            
+            .tab-content > .tab-pane {
+                display: block !important;
+                opacity: 1 !important;
+            }
+            
+            .tab-content > .tab-pane:not(.active) {
+                display: none !important;
+            }
+            
+            .card-header {
+                padding: 0.75rem;
+            }
+            
+            .stats-card {
+                padding: 0.75rem;
+            }
+            
+            .stats-value {
+                font-size: 1.2rem;
+            }
+            
+            /* 移动端表格调整 */
+            .table-responsive {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            /* 移动端表单调整 */
+            .form-control, .form-select {
+                font-size: 0.9rem;
+            }
+        }
+        
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: white !important;
+                padding: 0 !important;
+            }
+            .card {
+                box-shadow: none !important;
+                border: 1px solid #dee2e6 !important;
+            }
+            .container {
+                max-width: 100% !important;
+                padding: 0 !important;
+            }
+            body * {
+                visibility: hidden;
+            }
+            #pills-assets .card, #pills-assets .card * {
+                visibility: visible;
+            }
+            #pills-assets .card {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                border: none;
+            }
+            .total-asset-pdf {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="logo">
+                <i class="bi bi-piggy-bank-fill"></i> 智能资产管家
+            </div>
+            <div class="text-end">
+                <div class="text-muted small">今日: <span id="current-date"></span></div>
+                <div class="total-amount">总资产: <span id="total-currency">¥</span><span id="total-assets">0.00</span></div>
+            </div>
+        </div>
+        
+        <div class="action-buttons no-print">
+            <button class="btn btn-outline-primary" id="export-excel-btn">
+                <i class="bi bi-file-earmark-excel"></i> 导出Excel
+            </button>
+            <button class="btn btn-outline-primary" id="export-pdf-btn">
+                <i class="bi bi-file-earmark-pdf"></i> 导出PDF
+            </button>
+            <button class="btn btn-outline-backup" id="backup-btn">
+                <i class="bi bi-cloud-arrow-up"></i> 备份数据
+            </button>
+            <button class="btn btn-outline-restore" id="restore-btn">
+                <i class="bi bi-cloud-arrow-down"></i> 恢复数据
+            </button>
+            <input type="file" id="restore-file" accept=".json" style="display: none;">
+        </div>
+        
+        <ul class="nav nav-pills mb-4 no-print" id="pills-tab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="pills-add-tab" data-bs-toggle="pill" data-bs-target="#pills-add" type="button" role="tab">
+                    <i class="bi bi-plus-circle"></i> 添加记录
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="pills-assets-tab" data-bs-toggle="pill" data-bs-target="#pills-assets" type="button" role="tab">
+                    <i class="bi bi-list-ul"></i> 资产记录
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="pills-stats-tab" data-bs-toggle="pill" data-bs-target="#pills-stats" type="button" role="tab">
+                    <i class="bi bi-bar-chart"></i> 统计分析
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="pills-goals-tab" data-bs-toggle="pill" data-bs-target="#pills-goals" type="button" role="tab">
+                    <i class="bi bi-bullseye"></i> 资产目标
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content" id="pills-tabContent">
+            <!-- 添加记录标签页 -->
+            <div class="tab-pane fade show active" id="pills-add" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-plus-circle"></i> 添加资产记录
+                    </div>
+                    <div class="card-body">
+                        <form id="asset-form">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="d-flex align-items-center">
+                                        <label for="asset-category" class="form-label mb-0">资产分类 <span class="text-danger">*</span></label>
+                                        <button type="button" class="add-category-btn" id="add-category-btn">
+                                            <i class="bi bi-plus"></i> 添加分类
+                                        </button>
+                                    </div>
+                                    <select class="form-select mt-1" id="asset-category" required>
+                                        <option value="" selected disabled>选择分类</option>
+                                        <option value="现金">现金</option>
+                                        <option value="储蓄卡">储蓄卡</option>
+                                        <option value="信用卡">信用卡</option>
+                                        <option value="支付宝">支付宝</option>
+                                        <option value="微信支付">微信支付</option>
+                                        <option value="股票">股票</option>
+                                        <option value="基金">基金</option>
+                                        <option value="债券">债券</option>
+                                        <option value="理财产品">理财产品</option>
+                                        <option value="公积金">公积金</option>
+                                        <option value="其他">其他</option>
+                                    </select>
+                                    <div id="custom-category-container" class="custom-category-container" style="display: none;">
+                                        <label for="new-category" class="form-label mt-2">自定义分类名称</label>
+                                        <div class="input-group">
+                                            <input type="text" class="form-control" id="new-category" placeholder="输入新分类名称">
+                                            <button class="btn btn-success" type="button" id="save-category-btn">
+                                                <i class="bi bi-check-lg"></i> 添加
+                                            </button>
+                                        </div>
+                                        <small class="text-muted form-text">输入新的资产分类名称</small>
+                                    </div>
+                                    <div class="mt-3">
+                                        <label class="form-label">常用分类</label>
+                                        <div id="category-tags" class="d-flex flex-wrap"></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="asset-name" class="form-label">资产名称 <span class="text-danger">*</span></label>
+                                    <div style="position: relative;">
+                                        <input type="text" class="form-control" id="asset-name" placeholder="例如: 工商银行储蓄卡" required autocomplete="off">
+                                        <div id="name-suggestions" class="name-suggestions"></div>
+                                    </div>
+                                    <small class="text-muted form-text">为资产设置一个描述性名称</small>
+                                    
+                                    <label for="asset-amount" class="form-label mt-3">金额 (人民币) <span class="text-danger">*</span></label>
+                                    <input type="number" step="0.01" min="0" class="form-control" id="asset-amount" placeholder="0.00" required>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="asset-date" class="form-label">记录日期 <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" id="asset-date" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="asset-notes" class="form-label">备注</label>
+                                    <textarea class="form-control" id="asset-notes" rows="2" placeholder="可填写额外信息"></textarea>
+                                </div>
+                            </div>
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button type="reset" class="btn btn-reset me-md-2">
+                                    <i class="bi bi-arrow-counterclockwise"></i> 重置表单
+                                </button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-save"></i> 保存记录
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 资产记录标签页 -->
+            <div class="tab-pane fade" id="pills-assets" role="tabpanel">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-list-ul"></i> 资产记录
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <select id="filter-category" class="form-select form-select-sm d-inline-block w-auto">
+                                <option value="">所有分类</option>
+                                <option value="现金">现金</option>
+                                <option value="储蓄卡">储蓄卡</option>
+                                <option value="信用卡">信用卡</option>
+                                <option value="支付宝">支付宝</option>
+                                <option value="微信支付">微信支付</option>
+                                <option value="股票">股票</option>
+                                <option value="基金">基金</option>
+                                <option value="债券">债券</option>
+                                <option value="理财产品">理财产品</option>
+                                <option value="公积金">公积金</option>
+                                <option value="其他">其他</option>
+                            </select>
+                            <button id="filter-btn" class="btn btn-sm btn-primary ms-2">
+                                <i class="bi bi-funnel"></i> 筛选
+                            </button>
+                            <button id="reset-filter-btn" class="btn btn-sm btn-reset ms-2">
+                                <i class="bi bi-arrow-repeat"></i> 重置筛选
+                            </button>
+                            <button id="clear-all-btn" class="btn btn-sm btn-danger ms-2">
+                                <i class="bi bi-trash"></i> 清空所有
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="assets-table">
+                                <thead>
+                                    <tr>
+                                        <th>分类
+                                            <div class="sort-buttons">
+                                                <button class="sort-btn" data-column="category" data-order="asc"><i class="bi bi-caret-up-fill"></i></button>
+                                                <button class="sort-btn" data-column="category" data-order="desc"><i class="bi bi-caret-down-fill"></i></button>
+                                            </div>
+                                        </th>
+                                        <th>名称
+                                            <div class="sort-buttons">
+                                                <button class="sort-btn" data-column="name" data-order="asc"><i class="bi bi-caret-up-fill"></i></button>
+                                                <button class="sort-btn" data-column="name" data-order="desc"><i class="bi bi-caret-down-fill"></i></button>
+                                            </div>
+                                        </th>
+                                        <th>金额
+                                            <div class="sort-buttons">
+                                                <button class="sort-btn" data-column="amount" data-order="asc"><i class="bi bi-caret-up-fill"></i></button>
+                                                <button class="sort-btn" data-column="amount" data-order="desc"><i class="bi bi-caret-down-fill"></i></button>
+                                            </div>
+                                        </th>
+                                        <th>备注</th>
+                                        <th>更新日期
+                                            <div class="sort-buttons">
+                                                <button class="sort-btn" data-column="date" data-order="asc"><i class="bi bi-caret-up-fill"></i></button>
+                                                <button class="sort-btn" data-column="date" data-order="desc"><i class="bi bi-caret-down-fill"></i></button>
+                                            </div>
+                                        </th>
+                                        <th class="no-print">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="assets-table-body">
+                                    <!-- 资产记录将在这里动态生成 -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="pdf-total-assets" class="total-asset-pdf no-screen">
+                            总资产: <span id="pdf-total-currency">¥</span><span id="pdf-total-amount">0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 统计分析标签页 -->
+            <div class="tab-pane fade" id="pills-stats" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="bi bi-bar-chart"></i> 资产趋势分析
+                            </div>
+                            <div class="card-body">
+                                <div class="time-range-selector no-print">
+                                    <button class="time-range-btn active" data-range="7">最近7天</button>
+                                    <button class="time-range-btn" data-range="30">最近30天</button>
+                                    <button class="time-range-btn" data-range="90">最近90天</button>
+                                    <button class="time-range-btn" data-range="180">最近半年</button>
+                                    <button class="time-range-btn" data-range="365">最近一年</button>
+                                </div>
+                                <div class="chart-container">
+                                    <canvas id="trendChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="bi bi-pie-chart"></i> 资产分类统计
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="categoryChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row mt-4">
+                    <div class="col-md-4">
+                        <div class="stats-card">
+                            <div class="stats-title">总资产</div>
+                            <div class="stats-value" id="stats-total-assets">¥0.00</div>
+                            <div class="stats-change" id="stats-total-change"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stats-card">
+                            <div class="stats-title">资产增长</div>
+                            <div class="stats-value" id="stats-growth">¥0.00</div>
+                            <div class="stats-change" id="stats-growth-change"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stats-card">
+                            <div class="stats-title">资产记录数</div>
+                            <div class="stats-value" id="stats-count">0</div>
+                            <div class="stats-change" id="stats-count-change"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 资产目标标签页 -->
+            <div class="tab-pane fade" id="pills-goals" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="bi bi-bullseye"></i> 设置资产目标
+                            </div>
+                            <div class="card-body">
+                                <form id="goal-form">
+                                    <div class="mb-3">
+                                        <label for="goal-name" class="form-label">目标名称</label>
+                                        <input type="text" class="form-control" id="goal-name" placeholder="例如: 购房首付" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="goal-amount" class="form-label">目标金额 (人民币)</label>
+                                        <input type="number" step="0.01" min="0" class="form-control" id="goal-amount" placeholder="0.00" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="goal-date" class="form-label">目标日期</label>
+                                        <input type="date" class="form-control" id="goal-date">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="goal-notes" class="form-label">备注</label>
+                                        <textarea class="form-control" id="goal-notes" rows="2" placeholder="可填写目标描述"></textarea>
+                                    </div>
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                        <button type="reset" class="btn btn-reset me-md-2">
+                                            <i class="bi bi-arrow-counterclockwise"></i> 重置
+                                        </button>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="bi bi-save"></i> 保存目标
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="bi bi-list-check"></i> 当前目标
+                            </div>
+                            <div class="card-body">
+                                <div id="goals-list">
+                                    <!-- 目标列表将在这里动态生成 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 移动端底部导航栏 -->
+    <div class="mobile-bottom-bar no-print">
+        <a href="#" class="mobile-bottom-btn active" data-target="pills-add">
+            <i class="bi bi-plus-circle"></i>
+            <span>添加</span>
+        </a>
+        <a href="#" class="mobile-bottom-btn" data-target="pills-assets">
+            <i class="bi bi-list-ul"></i>
+            <span>记录</span>
+        </a>
+        <a href="#" class="mobile-bottom-btn" data-target="pills-stats">
+            <i class="bi bi-bar-chart"></i>
+            <span>统计</span>
+        </a>
+        <a href="#" class="mobile-bottom-btn" data-target="pills-goals">
+            <i class="bi bi-bullseye"></i>
+            <span>目标</span>
+        </a>
+    </div>
+
+    <!-- 编辑资产模态框 -->
+    <div class="modal fade" id="editAssetModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-pencil"></i> 编辑资产记录</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit-asset-form">
+                        <input type="hidden" id="edit-asset-id">
+                        <div class="mb-3">
+                            <label for="edit-asset-category" class="form-label">资产分类</label>
+                            <select class="form-select" id="edit-asset-category" required>
+                                <option value="现金">现金</option>
+                                <option value="储蓄卡">储蓄卡</option>
+                                <option value="信用卡">信用卡</option>
+                                <option value="支付宝">支付宝</option>
+                                <option value="微信支付">微信支付</option>
+                                <option value="股票">股票</option>
+                                <option value="基金">基金</option>
+                                <option value="债券">债券</option>
+                                <option value="理财产品">理财产品</option>
+                                <option value="公积金">公积金</option>
+                                <option value="其他">其他</option>
+                            </select>
+                            <div id="edit-custom-category-container" class="custom-category-container" style="display: none;">
+                                <label for="edit-new-category" class="form-label mt-2">自定义分类名称</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="edit-new-category" placeholder="输入新分类名称">
+                                    <button class="btn btn-success" type="button" id="edit-save-category-btn">
+                                        <i class="bi bi-check-lg"></i> 添加
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-asset-name" class="form-label">资产名称</label>
+                            <input type="text" class="form-control" id="edit-asset-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-asset-amount" class="form-label">金额 (人民币)</label>
+                            <input type="number" step="0.01" min="0" class="form-control" id="edit-asset-amount" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-asset-date" class="form-label">记录日期</label>
+                            <input type="date" class="form-control" id="edit-asset-date" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-asset-notes" class="form-label">备注</label>
+                            <textarea class="form-control" id="edit-asset-notes" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x"></i> 取消
+                    </button>
+                    <button type="button" class="btn btn-primary" id="save-edit-btn">
+                        <i class="bi bi-save"></i> 保存更改
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除分类确认模态框 -->
+    <div class="modal fade" id="deleteCategoryModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> 确认删除分类</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>确定要删除分类 "<span id="category-to-delete" class="fw-bold"></span>" 吗？</p>
+                    <p class="text-muted">注意: 该分类下的资产记录将保留，但分类将从分类列表中移除。</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-danger" id="confirm-delete-category-btn">确认删除</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加分类模态框 -->
+    <div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle"></i> 添加新分类</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-category-form">
+                        <div class="mb-3">
+                            <label for="modal-new-category" class="form-label">分类名称</label>
+                            <input type="text" class="form-control" id="modal-new-category" placeholder="输入新分类名称" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="confirm-add-category-btn">添加分类</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 恢复数据选项模态框 -->
+    <div class="modal fade" id="restoreOptionsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title"><i class="bi bi-cloud-arrow-down"></i> 恢复数据选项</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>请选择恢复数据的方式：</p>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="radio" name="restoreOption" id="restore-overwrite" value="overwrite" checked>
+                        <label class="form-check-label" for="restore-overwrite">
+                            <strong>覆盖现有数据</strong> - 将完全替换当前所有资产记录和分类
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="restoreOption" id="restore-merge" value="merge">
+                        <label class="form-check-label" for="restore-merge">
+                            <strong>合并数据</strong> - 将备份数据与现有数据合并，保留两者
+                        </label>
+                    </div>
+                    <div class="alert alert-warning mt-3">
+                        <i class="bi bi-exclamation-triangle-fill"></i> 注意: 覆盖操作不可逆，请谨慎选择！
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-restore" id="confirm-restore-btn">确认恢复</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 清空所有确认模态框 -->
+    <div class="modal fade" id="clearAllModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> 确认清空所有记录</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>确定要清空所有资产记录吗？</p>
+                    <p class="text-danger"><strong>警告: 此操作不可撤销，所有数据将被永久删除！</strong></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-danger" id="confirm-clear-all-btn">确认清空</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除目标确认模态框 -->
+    <div class="modal fade" id="deleteGoalModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> 确认删除目标</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>确定要删除目标 "<span id="goal-to-delete" class="fw-bold"></span>" 吗？</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-danger" id="confirm-delete-goal-btn">确认删除</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 初始化数据
+        let assets = JSON.parse(localStorage.getItem('personalAssets')) || [];
+        let customCategories = JSON.parse(localStorage.getItem('customCategories')) || [];
+        let assetNames = [...new Set(assets.map(asset => asset.name))]; // 存储所有资产名称
+        let goals = JSON.parse(localStorage.getItem('assetGoals')) || [];
+        let restoreFileData = null;
+        let currentSort = { column: 'date', order: 'desc' }; // 默认按日期降序排序
+        
+        // 图表实例
+        let trendChart = null;
+        let categoryChart = null;
+        
+        // 设置当前日期
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date();
+            document.getElementById('current-date').textContent = formatDate(today);
+            document.getElementById('asset-date').value = today.toISOString().split('T')[0];
+            
+            // 初始化分类选择
+            updateCategorySelects();
+            renderCategoryTags();
+            
+            // 显示资产表格
+            renderAssetsTable();
+            updateTotalAssets();
+            
+            // 初始化图表
+            initCharts();
+            
+            // 渲染目标列表
+            renderGoalsList();
+            
+            // 分类选择变化事件
+            document.getElementById('asset-category').addEventListener('change', function() {
+                const showCustom = this.value === '其他';
+                document.getElementById('custom-category-container').style.display = showCustom ? 'block' : 'none';
+            });
+            
+            // 保存自定义分类
+            document.getElementById('save-category-btn').addEventListener('click', saveCustomCategory);
+            
+            // 编辑分类选择变化事件
+            document.getElementById('edit-asset-category').addEventListener('change', function() {
+                const showCustom = this.value === '其他';
+                document.getElementById('edit-custom-category-container').style.display = showCustom ? 'block' : 'none';
+            });
+            
+            // 保存编辑自定义分类
+            document.getElementById('edit-save-category-btn').addEventListener('click', saveEditCustomCategory);
+            
+            // 导出Excel
+            document.getElementById('export-excel-btn').addEventListener('click', exportToExcel);
+            
+            // 导出PDF
+            document.getElementById('export-pdf-btn').addEventListener('click', exportToPDF);
+            
+            // 备份数据
+            document.getElementById('backup-btn').addEventListener('click', backupData);
+            
+            // 恢复数据
+            document.getElementById('restore-btn').addEventListener('click', function() {
+                document.getElementById('restore-file').click();
+            });
+            
+            document.getElementById('restore-file').addEventListener('change', handleRestoreFile);
+            
+            // 确认删除分类
+            document.getElementById('confirm-delete-category-btn').addEventListener('click', confirmDeleteCategory);
+            
+            // 筛选资产
+            document.getElementById('filter-btn').addEventListener('click', function() {
+                const category = document.getElementById('filter-category').value;
+                renderAssetsTable(category);
+            });
+            
+            // 重置筛选
+            document.getElementById('reset-filter-btn').addEventListener('click', function() {
+                document.getElementById('filter-category').value = '';
+                renderAssetsTable();
+            });
+            
+            // 清空所有记录
+            document.getElementById('clear-all-btn').addEventListener('click', function() {
+                if (assets.length === 0) {
+                    showAlert('当前没有可清空的记录!', 'warning');
+                    return;
+                }
+                
+                const modal = new bootstrap.Modal(document.getElementById('clearAllModal'));
+                modal.show();
+            });
+            
+            document.getElementById('confirm-clear-all-btn').addEventListener('click', clearAllAssets);
+            
+            // 确认恢复数据
+            document.getElementById('confirm-restore-btn').addEventListener('click', confirmRestoreData);
+            
+            // 重置表单
+            document.getElementById('asset-form').addEventListener('reset', function() {
+                // 重置日期为今天
+                document.getElementById('asset-date').value = new Date().toISOString().split('T')[0];
+                // 隐藏自定义分类输入框
+                document.getElementById('custom-category-container').style.display = 'none';
+                document.getElementById('new-category').value = '';
+            });
+            
+            // 排序按钮事件
+            document.querySelectorAll('.sort-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const column = this.getAttribute('data-column');
+                    const order = this.getAttribute('data-order');
+                    
+                    // 更新当前排序状态
+                    currentSort = { column, order };
+                    
+                    // 更新按钮活动状态
+                    document.querySelectorAll('.sort-btn').forEach(b => {
+                        b.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                    
+                    // 重新渲染表格
+                    renderAssetsTable();
+                });
+            });
+            
+            // 资产名称输入框事件 - 显示建议
+            const assetNameInput = document.getElementById('asset-name');
+            const nameSuggestions = document.getElementById('name-suggestions');
+            
+            assetNameInput.addEventListener('input', function() {
+                const inputValue = this.value.toLowerCase();
+                if (inputValue.length === 0) {
+                    nameSuggestions.style.display = 'none';
+                    return;
+                }
+                
+                const filteredNames = assetNames.filter(name => 
+                    name.toLowerCase().includes(inputValue)
+                );
+                
+                if (filteredNames.length === 0) {
+                    nameSuggestions.style.display = 'none';
+                    return;
+                }
+                
+                nameSuggestions.innerHTML = '';
+                filteredNames.forEach(name => {
+                    const item = document.createElement('div');
+                    item.className = 'name-suggestion-item';
+                    item.textContent = name;
+                    item.addEventListener('click', function() {
+                        assetNameInput.value = name;
+                        nameSuggestions.style.display = 'none';
+                    });
+                    nameSuggestions.appendChild(item);
+                });
+                
+                nameSuggestions.style.display = 'block';
+            });
+            
+            // 点击其他地方隐藏建议
+            document.addEventListener('click', function(e) {
+                if (e.target !== assetNameInput) {
+                    nameSuggestions.style.display = 'none';
+                }
+            });
+            
+            // 资产名称输入框失去焦点时短暂延迟后隐藏建议
+            assetNameInput.addEventListener('blur', function() {
+                setTimeout(() => {
+                    nameSuggestions.style.display = 'none';
+                }, 200);
+            });
+            
+            // 时间范围选择器
+            document.querySelectorAll('.time-range-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.time-range-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    const range = parseInt(this.getAttribute('data-range'));
+                    updateTrendChart(range);
+                });
+            });
+            
+            // 资产表单提交
+            document.getElementById('asset-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                let category = document.getElementById('asset-category').value;
+                const name = document.getElementById('asset-name').value;
+                const amount = parseFloat(document.getElementById('asset-amount').value);
+                const date = document.getElementById('asset-date').value;
+                const notes = document.getElementById('asset-notes').value;
+                
+                // 验证金额
+                if (isNaN(amount) || amount < 0) {
+                    showAlert('请输入有效的金额!', 'danger');
+                    return;
+                }
+                
+                // 验证必填字段
+                if (!category || !name || !date) {
+                    showAlert('请填写所有必填字段!', 'danger');
+                    return;
+                }
+                
+                // 如果是"其他"分类且输入了新分类名称
+                if (category === '其他' && document.getElementById('new-category').value) {
+                    category = document.getElementById('new-category').value.trim();
+                    
+                    if (!category) {
+                        showAlert('请输入有效的分类名称!', 'danger');
+                        return;
+                    }
+                    
+                    // 保存新分类
+                    if (!customCategories.includes(category)) {
+                        customCategories.push(category);
+                        localStorage.setItem('customCategories', JSON.stringify(customCategories));
+                        updateCategorySelects();
+                        renderCategoryTags();
+                    }
+                }
+                
+                const newAsset = {
+                    category,
+                    name,
+                    amount,
+                    date,
+                    notes
+                };
+                
+                assets.push(newAsset);
+                
+                // 更新资产名称列表
+                if (!assetNames.includes(name)) {
+                    assetNames.push(name);
+                }
+                
+                saveAssets();
+                
+                // 重置表单
+                this.reset();
+                document.getElementById('asset-date').value = new Date().toISOString().split('T')[0];
+                document.getElementById('custom-category-container').style.display = 'none';
+                document.getElementById('new-category').value = '';
+                
+                // 显示成功提示
+                showAlert('资产记录已添加!', 'success');
+                
+                // 更新UI
+                renderAssetsTable();
+                updateTotalAssets();
+                updateStats();
+                updateCharts();
+                
+                // 切换到资产列表标签页
+                showTab('pills-assets');
+            });
+            
+            // 目标表单提交
+            document.getElementById('goal-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const name = document.getElementById('goal-name').value.trim();
+                const amount = parseFloat(document.getElementById('goal-amount').value);
+                const date = document.getElementById('goal-date').value;
+                const notes = document.getElementById('goal-notes').value.trim();
+                
+                if (!name || isNaN(amount) || amount <= 0) {
+                    showAlert('请填写有效的目标名称和金额!', 'danger');
+                    return;
+                }
+                
+                const newGoal = {
+                    id: Date.now(),
+                    name,
+                    amount,
+                    date,
+                    notes,
+                    createdAt: new Date().toISOString()
+                };
+                
+                goals.push(newGoal);
+                saveGoals();
+                
+                // 重置表单
+                this.reset();
+                
+                // 显示成功提示
+                showAlert('资产目标已添加!', 'success');
+                
+                // 更新UI
+                renderGoalsList();
+            });
+            
+            // 确认删除目标
+            document.getElementById('confirm-delete-goal-btn').addEventListener('click', function() {
+                const goalId = parseInt(this.getAttribute('data-goal-id'));
+                deleteGoal(goalId);
+            });
+            
+            // 移动端底部导航栏点击事件
+            document.querySelectorAll('.mobile-bottom-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const target = this.getAttribute('data-target');
+                    showTab(target);
+                });
+            });
+            
+            // 添加分类按钮点击事件
+            document.getElementById('add-category-btn').addEventListener('click', function() {
+                const modal = new bootstrap.Modal(document.getElementById('addCategoryModal'));
+                modal.show();
+            });
+            
+            // 确认添加分类
+            document.getElementById('confirm-add-category-btn').addEventListener('click', function() {
+                const newCategory = document.getElementById('modal-new-category').value.trim();
+                
+                if (!newCategory) {
+                    showAlert('请输入分类名称!', 'warning');
+                    return;
+                }
+                
+                if (customCategories.includes(newCategory)) {
+                    showAlert('该分类已存在!', 'warning');
+                    return;
+                }
+                
+                customCategories.push(newCategory);
+                localStorage.setItem('customCategories', JSON.stringify(customCategories));
+                
+                // 更新UI
+                updateCategorySelects();
+                renderCategoryTags();
+                
+                // 关闭模态框
+                const modal = bootstrap.Modal.getInstance(document.getElementById('addCategoryModal'));
+                modal.hide();
+                
+                // 清空输入框
+                document.getElementById('modal-new-category').value = '';
+                
+                showAlert('新分类已添加!', 'success');
+            });
+        });
+        
+        // 显示指定标签页
+        function showTab(tabId) {
+            // 更新移动端底部导航栏活动状态
+            document.querySelectorAll('.mobile-bottom-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-target') === tabId) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // 更新桌面端导航栏活动状态
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('data-bs-target') === `#${tabId}`) {
+                    link.classList.add('active');
+                }
+            });
+            
+            // 显示对应的标签页内容
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.remove('show', 'active');
+                if (pane.id === tabId) {
+                    pane.classList.add('show', 'active');
+                }
+            });
+            
+            // 滚动到顶部
+            window.scrollTo(0, 0);
+        }
+        
+        // 格式化日期
+        function formatDate(date) {
+            const d = new Date(date);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}年${month}月${day}日`;
+        }
+        
+        // 格式化货币
+        function formatCurrency(amount) {
+            return `¥${amount.toFixed(2)}`;
+        }
+        
+        // 渲染资产表格
+        function renderAssetsTable(filterCategory = '') {
+            const tbody = document.getElementById('assets-table-body');
+            tbody.innerHTML = '';
+            
+            let filteredAssets = [...assets];
+            
+            // 应用筛选
+            if (filterCategory) {
+                filteredAssets = filteredAssets.filter(asset => asset.category === filterCategory);
+            }
+            
+            // 应用排序
+            filteredAssets.sort((a, b) => {
+                const aValue = a[currentSort.column];
+                const bValue = b[currentSort.column];
+                
+                if (currentSort.column === 'amount') {
+                    return currentSort.order === 'asc' ? aValue - bValue : bValue - aValue;
+                } else if (currentSort.column === 'date') {
+                    return currentSort.order === 'asc' 
+                        ? new Date(aValue) - new Date(bValue) 
+                        : new Date(bValue) - new Date(aValue);
+                } else {
+                    // 字符串比较
+                    if (aValue < bValue) return currentSort.order === 'asc' ? -1 : 1;
+                    if (aValue > bValue) return currentSort.order === 'asc' ? 1 : -1;
+                    return 0;
+                }
+            });
+            
+            if (filteredAssets.length === 0) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td colspan="6" class="empty-state">
+                        <i class="bi bi-wallet2"></i>
+                        <div>${filterCategory ? `没有找到"${filterCategory}"分类的资产记录` : '暂无资产记录'}</div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+                return;
+            }
+            
+            filteredAssets.forEach((asset, index) => {
+                // 查找当前资产在全局数组中的原始索引
+                const originalIndex = assets.findIndex(a => 
+                    a.category === asset.category && 
+                    a.name === asset.name && 
+                    a.amount === asset.amount && 
+                    a.date === asset.date &&
+                    (a.notes || '') === (asset.notes || '')
+                );
+                
+                const tr = document.createElement('tr');
+                // 使用原始索引作为data-id，而不是当前显示的索引
+                tr.setAttribute('data-id', originalIndex);
+                tr.innerHTML = `
+                    <td><span class="badge badge-category">${asset.category}</span></td>
+                    <td>${asset.name}</td>
+                    <td class="amount-cell">${formatCurrency(asset.amount)}</td>
+                    <td>${asset.notes || '-'}</td>
+                    <td>${formatDate(asset.date)}</td>
+                    <td class="no-print">
+                        <div class="action-btn-group">
+                            <button class="btn btn-sm move-btn move-up-btn" data-id="${index}" title="上移" ${index === 0 ? 'disabled' : ''}>
+                                <i class="bi bi-arrow-up"></i>
+                            </button>
+                            <button class="btn btn-sm move-btn move-down-btn" data-id="${index}" title="下移" ${index === filteredAssets.length - 1 ? 'disabled' : ''}>
+                                <i class="bi bi-arrow-down"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-primary edit-btn" data-id="${originalIndex}" title="编辑">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger delete-btn" data-id="${originalIndex}" title="删除">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            // 添加按钮事件
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    editAsset(id);
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    deleteAsset(id);
+                });
+            });
+            
+            // 添加上下移动按钮事件
+            document.querySelectorAll('.move-up-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    moveAssetUp(id);
+                });
+            });
+            
+            document.querySelectorAll('.move-down-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    moveAssetDown(id);
+                });
+            });
+        }
+        
+        // 上移资产记录
+        function moveAssetUp(id) {
+            // 获取当前显示的表格行
+            const rows = document.querySelectorAll('#assets-table-body tr');
+            if (id <= 0 || id >= rows.length) return;
+            
+            // 获取当前筛选状态
+            const currentFilter = document.getElementById('filter-category').value;
+            
+            // 获取当前行的资产ID（存储在tr的data-id属性中）
+            const currentAssetId = parseInt(rows[id].getAttribute('data-id'));
+            const prevAssetId = parseInt(rows[id-1].getAttribute('data-id'));
+            
+            // 在全局数组中交换这两个资产的位置
+            [assets[currentAssetId], assets[prevAssetId]] = [assets[prevAssetId], assets[currentAssetId]];
+            saveAssets();
+            
+            // 重新渲染表格
+            renderAssetsTable(currentFilter);
+            
+            // 重新获取行元素，因为renderAssetsTable已经重新渲染了DOM
+            const newRows = document.querySelectorAll('#assets-table-body tr');
+            
+            // 高亮显示移动后的行（现在它在上面的位置）
+            if (id-1 >= 0 && id-1 < newRows.length) {
+                newRows[id-1].classList.add('table-primary');
+                newRows[id-1].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            
+            // 3秒后移除高亮
+            setTimeout(() => {
+                if (id-1 >= 0 && id-1 < newRows.length) {
+                    newRows[id-1].classList.remove('table-primary');
+                }
+            }, 3000);
+            
+            showAlert('资产记录已上移!', 'success');
+        }
+
+        // 下移资产记录
+        function moveAssetDown(id) {
+            // 获取当前显示的表格行
+            const rows = document.querySelectorAll('#assets-table-body tr');
+            if (id < 0 || id >= rows.length - 1) return;
+            
+            // 获取当前筛选状态
+            const currentFilter = document.getElementById('filter-category').value;
+            
+            // 获取当前行的资产ID（存储在tr的data-id属性中）
+            const currentAssetId = parseInt(rows[id].getAttribute('data-id'));
+            const nextAssetId = parseInt(rows[id+1].getAttribute('data-id'));
+            
+            // 在全局数组中交换这两个资产的位置
+            [assets[currentAssetId], assets[nextAssetId]] = [assets[nextAssetId], assets[currentAssetId]];
+            saveAssets();
+            
+            // 重新渲染表格
+            renderAssetsTable(currentFilter);
+            
+            // 高亮显示移动后的行（现在它在下面的位置）
+            const newRows = document.querySelectorAll('#assets-table-body tr');
+            newRows[id+1].classList.add('table-primary');
+            newRows[id+1].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            
+            // 3秒后移除高亮
+            setTimeout(() => {
+                if (newRows[id+1]) {
+                    newRows[id+1].classList.remove('table-primary');
+                }
+            }, 3000);
+            
+            showAlert('资产记录已下移!', 'success');
+        }
+        
+        // 清空所有资产记录
+        function clearAllAssets() {
+            assets = [];
+            assetNames = [];
+            saveAssets();
+            
+            // 关闭模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('clearAllModal'));
+            modal.hide();
+            
+            // 显示成功提示
+            showAlert('所有资产记录已清空!', 'success');
+            
+            // 更新UI
+            renderAssetsTable();
+            updateTotalAssets();
+            updateStats();
+            updateCharts();
+        }
+        
+        // 编辑资产
+        function editAsset(id) {
+            const asset = assets[id];
+            document.getElementById('edit-asset-id').value = id;
+            document.getElementById('edit-asset-category').value = asset.category;
+            document.getElementById('edit-asset-name').value = asset.name;
+            document.getElementById('edit-asset-amount').value = asset.amount;
+            document.getElementById('edit-asset-date').value = asset.date;
+            document.getElementById('edit-asset-notes').value = asset.notes || '';
+            
+            // 隐藏自定义分类输入框
+            document.getElementById('edit-custom-category-container').style.display = 'none';
+            document.getElementById('edit-new-category').value = '';
+            
+            const modal = new bootstrap.Modal(document.getElementById('editAssetModal'));
+            modal.show();
+        }
+        
+        // 保存编辑
+        document.getElementById('save-edit-btn').addEventListener('click', function() {
+            const id = parseInt(document.getElementById('edit-asset-id').value);
+            let category = document.getElementById('edit-asset-category').value;
+            const name = document.getElementById('edit-asset-name').value;
+            const amount = parseFloat(document.getElementById('edit-asset-amount').value);
+            const date = document.getElementById('edit-asset-date').value;
+            const notes = document.getElementById('edit-asset-notes').value;
+            
+            // 验证金额
+            if (isNaN(amount) || amount < 0) {
+                showAlert('请输入有效的金额!', 'danger');
+                return;
+            }
+            
+            // 验证必填字段
+            if (!category || !name || !date) {
+                showAlert('请填写所有必填字段!', 'danger');
+                return;
+            }
+            
+            // 如果是"其他"分类且输入了新分类名称
+            if (category === '其他' && document.getElementById('edit-new-category').value) {
+                category = document.getElementById('edit-new-category').value.trim();
+                
+                if (!category) {
+                    showAlert('请输入有效的分类名称!', 'danger');
+                    return;
+                }
+                
+                // 保存新分类
+                if (!customCategories.includes(category)) {
+                    customCategories.push(category);
+                    localStorage.setItem('customCategories', JSON.stringify(customCategories));
+                    updateCategorySelects();
+                    renderCategoryTags();
+                }
+            }
+            
+            // 更新资产名称列表
+            const oldName = assets[id].name;
+            if (oldName !== name && assetNames.includes(oldName)) {
+                assetNames = assetNames.filter(n => n !== oldName);
+            }
+            if (!assetNames.includes(name)) {
+                assetNames.push(name);
+            }
+            
+            assets[id] = {
+                category,
+                name,
+                amount,
+                date,
+                notes
+            };
+            
+            saveAssets();
+            
+            // 关闭模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editAssetModal'));
+            modal.hide();
+            
+            // 显示成功提示
+            showAlert('资产记录已更新!', 'success');
+            
+            // 更新UI
+            renderAssetsTable();
+            updateTotalAssets();
+            updateStats();
+            updateCharts();
+        });
+        
+        // 删除资产
+        function deleteAsset(id) {
+            const asset = assets[id];
+            if (confirm(`确定要删除 "${asset.name}" 这条资产记录吗?`)) {
+                // 从资产名称列表中移除
+                if (assetNames.includes(asset.name)) {
+                    assetNames = assetNames.filter(n => n !== asset.name);
+                }
+                
+                assets.splice(id, 1);
+                saveAssets();
+                
+                // 显示成功提示
+                showAlert('资产记录已删除!', 'danger');
+                
+                // 更新UI
+                renderAssetsTable();
+                updateTotalAssets();
+                updateStats();
+                updateCharts();
+            }
+        }
+        
+        // 保存到本地存储
+        function saveAssets() {
+            localStorage.setItem('personalAssets', JSON.stringify(assets));
+            localStorage.setItem('customCategories', JSON.stringify(customCategories));
+            updateTotalAssets();
+            updateStats();
+            updateCharts();
+        }
+        
+        // 保存目标
+        function saveGoals() {
+            localStorage.setItem('assetGoals', JSON.stringify(goals));
+        }
+        
+        // 更新总资产
+        function updateTotalAssets() {
+            const total = assets.reduce((sum, asset) => sum + asset.amount, 0);
+            document.getElementById('total-assets').textContent = total.toFixed(2);
+            document.getElementById('pdf-total-amount').textContent = total.toFixed(2);
+        }
+        
+        // 保存自定义分类
+        function saveCustomCategory() {
+            const newCategory = document.getElementById('new-category').value.trim();
+            if (!newCategory) {
+                showAlert('请输入分类名称!', 'warning');
+                return;
+            }
+            
+            if (!customCategories.includes(newCategory)) {
+                customCategories.push(newCategory);
+                localStorage.setItem('customCategories', JSON.stringify(customCategories));
+                updateCategorySelects();
+                renderCategoryTags();
+                
+                // 自动选择新添加的分类
+                document.getElementById('asset-category').value = newCategory;
+                document.getElementById('custom-category-container').style.display = 'none';
+                document.getElementById('new-category').value = '';
+                
+                showAlert('新分类已添加!', 'success');
+            } else {
+                showAlert('该分类已存在!', 'warning');
+            }
+        }
+        
+        // 保存编辑自定义分类
+        function saveEditCustomCategory() {
+            const newCategory = document.getElementById('edit-new-category').value.trim();
+            if (!newCategory) {
+                showAlert('请输入分类名称!', 'warning');
+                return;
+            }
+            
+            if (!customCategories.includes(newCategory)) {
+                customCategories.push(newCategory);
+                localStorage.setItem('customCategories', JSON.stringify(customCategories));
+                updateCategorySelects();
+                renderCategoryTags();
+                
+                // 自动选择新添加的分类
+                document.getElementById('edit-asset-category').value = newCategory;
+                document.getElementById('edit-custom-category-container').style.display = 'none';
+                document.getElementById('edit-new-category').value = '';
+                
+                showAlert('新分类已添加!', 'success');
+            } else {
+                showAlert('该分类已存在!', 'warning');
+            }
+        }
+        
+        // 更新分类选择下拉框
+        function updateCategorySelects() {
+            const selects = [
+                document.getElementById('asset-category'),
+                document.getElementById('edit-asset-category'),
+                document.getElementById('filter-category')
+            ];
+            
+            selects.forEach(select => {
+                if (!select) return;
+                
+                // 保存当前选中的值
+                const selectedValue = select.value;
+                
+                // 清空除第一个选项外的所有选项
+                while (select.options.length > 11) { // 保留前11个固定选项
+                    select.remove(11);
+                }
+                
+                // 添加自定义分类
+                customCategories.forEach(category => {
+                    const option = document.createElement('option');
+                    option.value = category;
+                    option.textContent = category;
+                    select.appendChild(option);
+                });
+                
+                // 恢复选中的值
+                if (selectedValue && Array.from(select.options).some(opt => opt.value === selectedValue)) {
+                    select.value = selectedValue;
+                }
+            });
+        }
+        
+        // 渲染分类标签
+        function renderCategoryTags() {
+            const container = document.getElementById('category-tags');
+            container.innerHTML = '';
+            
+            if (customCategories.length === 0) {
+                container.innerHTML = '<small class="text-muted">暂无常用分类</small>';
+                return;
+            }
+            
+            customCategories.forEach(category => {
+                const tag = document.createElement('span');
+                tag.className = 'category-tag';
+                tag.innerHTML = `
+                    ${category}
+                    <span class="delete-tag" data-category="${category}">
+                        <i class="bi bi-x"></i>
+                    </span>
+                `;
+                
+                // 点击标签选择分类
+                tag.addEventListener('click', function(e) {
+                    if (e.target.closest('.delete-tag')) return;
+                    document.getElementById('asset-category').value = category;
+                    document.getElementById('custom-category-container').style.display = 'none';
+                });
+                
+                // 点击删除按钮删除分类
+                const deleteBtn = tag.querySelector('.delete-tag');
+                deleteBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    showDeleteCategoryModal(category);
+                });
+                
+                container.appendChild(tag);
+            });
+        }
+        
+        // 显示删除分类确认模态框
+        function showDeleteCategoryModal(category) {
+            document.getElementById('category-to-delete').textContent = category;
+            const modal = new bootstrap.Modal(document.getElementById('deleteCategoryModal'));
+            modal.show();
+        }
+        
+        // 确认删除分类
+        function confirmDeleteCategory() {
+            const category = document.getElementById('category-to-delete').textContent;
+            
+            // 从自定义分类列表中删除
+            customCategories = customCategories.filter(c => c !== category);
+            localStorage.setItem('customCategories', JSON.stringify(customCategories));
+            
+            // 不删除该分类下的资产记录，只从分类列表中移除
+            
+            // 关闭模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('deleteCategoryModal'));
+            modal.hide();
+            
+            // 更新UI
+            updateCategorySelects();
+            renderCategoryTags();
+            
+            showAlert(`分类"${category}"已删除!`, 'success');
+        }
+        
+        // 渲染目标列表
+        function renderGoalsList() {
+            const container = document.getElementById('goals-list');
+            container.innerHTML = '';
+            
+            if (goals.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-3">暂无资产目标</div>';
+                return;
+            }
+            
+            // 按创建日期降序排序
+            goals.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            
+            // 计算当前总资产
+            const currentTotal = assets.reduce((sum, asset) => sum + asset.amount, 0);
+            
+            goals.forEach(goal => {
+                const progress = Math.min((currentTotal / goal.amount) * 100, 100);
+                
+                const item = document.createElement('div');
+                item.className = 'mb-3 p-3 border rounded';
+                item.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0">${goal.name}</h6>
+                        <button class="btn btn-sm btn-outline-danger delete-goal-btn" data-goal-id="${goal.id}">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>${formatCurrency(currentTotal)} / ${formatCurrency(goal.amount)}</span>
+                        <span>${progress.toFixed(1)}%</span>
+                    </div>
+                    <div class="progress-goal">
+                        <div class="progress-goal-bar" style="width: ${progress}%"></div>
+                    </div>
+                    ${goal.date ? `<div class="small text-muted mt-1">目标日期: ${formatDate(goal.date)}</div>` : ''}
+                    ${goal.notes ? `<div class="small mt-1">${goal.notes}</div>` : ''}
+                `;
+                
+                container.appendChild(item);
+            });
+            
+            // 添加删除目标事件
+            document.querySelectorAll('.delete-goal-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const goalId = parseInt(this.getAttribute('data-goal-id'));
+                    const goal = goals.find(g => g.id === goalId);
+                    
+                    document.getElementById('goal-to-delete').textContent = goal.name;
+                    document.getElementById('confirm-delete-goal-btn').setAttribute('data-goal-id', goalId);
+                    
+                    const modal = new bootstrap.Modal(document.getElementById('deleteGoalModal'));
+                    modal.show();
+                });
+            });
+        }
+        
+        // 删除目标
+        function deleteGoal(id) {
+            goals = goals.filter(goal => goal.id !== id);
+            saveGoals();
+            
+            // 关闭模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('deleteGoalModal'));
+            modal.hide();
+            
+            // 显示成功提示
+            showAlert('资产目标已删除!', 'success');
+            
+            // 更新UI
+            renderGoalsList();
+        }
+        
+        // 初始化图表
+        function initCharts() {
+            // 趋势图表
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            trendChart = new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '总资产趋势',
+                        data: [],
+                        borderColor: 'rgba(67, 97, 238, 1)',
+                        backgroundColor: 'rgba(67, 97, 238, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${formatCurrency(context.raw)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: {
+                                callback: function(value) {
+                                    return formatCurrency(value);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 分类图表
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            categoryChart = new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: [
+                            'rgba(67, 97, 238, 0.8)',
+                            'rgba(76, 201, 240, 0.8)',
+                            'rgba(72, 149, 239, 0.8)',
+                            'rgba(114, 9, 183, 0.8)',
+                            'rgba(248, 150, 30, 0.8)'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${formatCurrency(value)} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 初始更新图表
+            updateTrendChart(30);
+            updateCategoryChart();
+        }
+        
+        // 更新趋势图表
+        function updateTrendChart(days = 30) {
+            if (!trendChart) return;
+            
+            // 计算日期范围
+            const endDate = new Date();
+            const startDate = new Date();
+            startDate.setDate(endDate.getDate() - days);
+            
+            // 按日期分组资产
+            const dateMap = {};
+            assets.forEach(asset => {
+                const assetDate = new Date(asset.date);
+                if (assetDate < startDate || assetDate > endDate) return;
+                
+                const dateStr = assetDate.toISOString().split('T')[0];
+                if (!dateMap[dateStr]) {
+                    dateMap[dateStr] = 0;
+                }
+                
+                dateMap[dateStr] += asset.amount;
+            });
+            
+            // 填充缺失的日期
+            const allDates = [];
+            const currentDate = new Date(startDate);
+            while (currentDate <= endDate) {
+                const dateStr = currentDate.toISOString().split('T')[0];
+                allDates.push(dateStr);
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+            
+            // 准备图表数据
+            const labels = allDates.map(date => formatDate(date));
+            const data = allDates.map(date => dateMap[date] || 0);
+            
+            // 更新图表
+            trendChart.data.labels = labels;
+            trendChart.data.datasets[0].data = data;
+            trendChart.update();
+        }
+        
+        // 更新分类图表
+        function updateCategoryChart() {
+            if (!categoryChart) return;
+            
+            // 按分类分组资产
+            const categoryMap = {};
+            assets.forEach(asset => {
+                if (!categoryMap[asset.category]) {
+                    categoryMap[asset.category] = 0;
+                }
+                
+                categoryMap[asset.category] += asset.amount;
+            });
+            
+            // 准备图表数据
+            const labels = Object.keys(categoryMap);
+            const data = Object.values(categoryMap);
+            
+            // 更新图表
+            categoryChart.data.labels = labels;
+            categoryChart.data.datasets[0].data = data;
+            categoryChart.update();
+        }
+        
+        // 更新统计信息
+        function updateStats() {
+            // 计算当前总资产
+            const currentTotal = assets.reduce((sum, asset) => sum + asset.amount, 0);
+            
+            document.getElementById('stats-total-assets').textContent = formatCurrency(currentTotal);
+            
+            // 更新资产增长统计 - 改为计算7天内的变化
+            const sevenDaysAgo = new Date();
+            sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+            
+            // 获取7天前的总资产（所有记录日期小于等于7天前的资产总和）
+            const assets7DaysAgo = assets
+                .filter(asset => new Date(asset.date) <= sevenDaysAgo)
+                .reduce((sum, asset) => sum + asset.amount, 0);
+            
+            const growth7Days = currentTotal - assets7DaysAgo;
+            document.getElementById('stats-growth').textContent = formatCurrency(growth7Days);
+            
+            const growthChangeElement = document.getElementById('stats-growth-change');
+            if (growth7Days > 0) {
+                growthChangeElement.textContent = `↑ ${formatCurrency(growth7Days)} (7天)`;
+                growthChangeElement.className = 'stats-change positive';
+            } else if (growth7Days < 0) {
+                growthChangeElement.textContent = `↓ ${formatCurrency(Math.abs(growth7Days))} (7天)`;
+                growthChangeElement.className = 'stats-change negative';
+            } else {
+                growthChangeElement.textContent = `0.00 (7天)`;
+                growthChangeElement.className = 'stats-change';
+            }
+            
+            // 更新资产记录数统计
+            document.getElementById('stats-count').textContent = assets.length;
+            
+            // 更新记录数变化 - 改为计算7天内的变化
+            const count7DaysAgo = assets.filter(asset => new Date(asset.date) <= sevenDaysAgo).length;
+            const countChange = assets.length - count7DaysAgo;
+            
+            const countChangeElement = document.getElementById('stats-count-change');
+            if (countChange > 0) {
+                countChangeElement.textContent = `↑ ${countChange} (7天)`;
+                countChangeElement.className = 'stats-change positive';
+            } else if (countChange < 0) {
+                countChangeElement.textContent = `↓ ${Math.abs(countChange)} (7天)`;
+                countChangeElement.className = 'stats-change negative';
+            } else {
+                countChangeElement.textContent = `0 (7天)`;
+                countChangeElement.className = 'stats-change';
+            }
+            
+            // 更新总资产变化
+            const totalChangeElement = document.getElementById('stats-total-change');
+            if (growth7Days > 0) {
+                totalChangeElement.textContent = `↑ ${formatCurrency(growth7Days)} (7天)`;
+                totalChangeElement.className = 'stats-change positive';
+            } else if (growth7Days < 0) {
+                totalChangeElement.textContent = `↓ ${formatCurrency(Math.abs(growth7Days))} (7天)`;
+                totalChangeElement.className = 'stats-change negative';
+            } else {
+                totalChangeElement.textContent = `0.00 (7天)`;
+                totalChangeElement.className = 'stats-change';
+            }
+        }
+        
+        // 更新所有图表
+        function updateCharts() {
+            updateTrendChart(getSelectedTimeRange());
+            updateCategoryChart();
+        }
+        
+        // 获取选中的时间范围
+        function getSelectedTimeRange() {
+            const activeBtn = document.querySelector('.time-range-btn.active');
+            return activeBtn ? parseInt(activeBtn.getAttribute('data-range')) : 30;
+        }
+        
+        // 导出到Excel
+        function exportToExcel() {
+            try {
+                // 准备数据
+                const data = [
+                    ['分类', '名称', '金额 (人民币)', '备注', '更新日期'] // 表头
+                ];
+                
+                // 按当前排序顺序导出
+                let exportAssets = [...assets];
+                exportAssets.sort((a, b) => {
+                    const aValue = a[currentSort.column];
+                    const bValue = b[currentSort.column];
+                    
+                    if (currentSort.column === 'amount') {
+                        return currentSort.order === 'asc' ? aValue - bValue : bValue - aValue;
+                    } else if (currentSort.column === 'date') {
+                        return currentSort.order === 'asc' 
+                            ? new Date(aValue) - new Date(bValue) 
+                            : new Date(bValue) - new Date(aValue);
+                    } else {
+                        // 字符串比较
+                        if (aValue < bValue) return currentSort.order === 'asc' ? -1 : 1;
+                        if (aValue > bValue) return currentSort.order === 'asc' ? 1 : -1;
+                        return 0;
+                    }
+                });
+                
+                exportAssets.forEach(asset => {
+                    data.push([
+                        asset.category,
+                        asset.name,
+                        asset.amount,
+                        asset.notes || '',
+                        formatDate(asset.date)
+                    ]);
+                });
+                
+                // 添加总计行
+                const total = exportAssets.reduce((sum, asset) => sum + asset.amount, 0);
+                data.push(['', '总计', total, '', '']);
+                
+                // 创建工作簿
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.aoa_to_sheet(data);
+                
+                // 设置列宽
+                ws['!cols'] = [
+                    {wch: 15}, // 分类
+                    {wch: 20}, // 名称
+                    {wch: 15}, // 金额
+                    {wch: 30}, // 备注
+                    {wch: 15}  // 日期
+                ];
+                
+                // 添加工作表到工作簿
+                XLSX.utils.book_append_sheet(wb, ws, '资产记录');
+                
+                // 生成Excel文件并下载
+                const dateStr = new Date().toISOString().slice(0, 10);
+                XLSX.writeFile(wb, `个人资产记录_${dateStr}.xlsx`);
+                
+                showAlert('Excel导出成功!', 'success');
+            } catch (error) {
+                console.error('导出Excel失败:', error);
+                showAlert('Excel导出失败: ' + error.message, 'danger');
+            }
+        }
+        
+        // 导出到PDF
+        function exportToPDF() {
+            try {
+                // 更新PDF中的总资产显示
+                updateTotalAssets();
+                
+                // 临时显示所有记录
+                const currentFilter = document.getElementById('filter-category').value;
+                const originalSort = {...currentSort};
+                
+                if (currentFilter) {
+                    document.getElementById('filter-category').value = '';
+                }
+                
+                // 按日期降序排序以获得更好的PDF显示
+                currentSort.column = 'date';
+                currentSort.order = 'desc';
+                renderAssetsTable();
+                
+                // 使用html2canvas捕获页面内容
+                const element = document.querySelector('#pills-assets .card');
+                
+                // 临时显示总资产区域
+                const pdfTotalElement = document.getElementById('pdf-total-assets');
+                const originalDisplay = pdfTotalElement.style.display;
+                pdfTotalElement.style.display = 'block';
+                
+                // 隐藏不需要打印的元素
+                const noPrintElements = document.querySelectorAll('.no-print');
+                noPrintElements.forEach(el => {
+                    el.style.visibility = 'hidden';
+                });
+                
+                // 设置打印样式
+                const originalBodyStyle = document.body.style.cssText;
+                document.body.style.backgroundColor = 'white';
+                document.body.style.padding = '0';
+                
+                // 确保表格完全加载
+                setTimeout(() => {
+                    html2canvas(element, {
+                        scale: 2,
+                        logging: false,
+                        useCORS: true,
+                        scrollX: 0,
+                        scrollY: 0,
+                        windowWidth: element.scrollWidth,
+                        windowHeight: element.scrollHeight
+                    }).then(canvas => {
+                        // 恢复之前的显示状态
+                        noPrintElements.forEach(el => {
+                            el.style.visibility = '';
+                        });
+                        document.body.style.cssText = originalBodyStyle;
+                        
+                        // 恢复筛选和排序状态
+                        if (currentFilter) {
+                            document.getElementById('filter-category').value = currentFilter;
+                        }
+                        currentSort.column = originalSort.column;
+                        currentSort.order = originalSort.order;
+                        renderAssetsTable(currentFilter);
+                        
+                        // 隐藏总资产区域
+                        pdfTotalElement.style.display = originalDisplay;
+                        
+                        // 创建PDF - 简化版本，只包含内容
+                        const { jsPDF } = window.jspdf;
+                        const pdf = new jsPDF('p', 'mm', 'a4');
+                        const imgData = canvas.toDataURL('image/png');
+                        const imgWidth = 190;
+                        const imgHeight = canvas.height * imgWidth / canvas.width;
+                        
+                        // 添加图像到PDF
+                        pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
+                        
+                        // 下载PDF
+                        const dateStr = new Date().toISOString().slice(0, 10);
+                        pdf.save(`个人资产记录_${dateStr}.pdf`);
+                        
+                        showAlert('PDF导出成功!', 'success');
+                    }).catch(error => {
+                        console.error('导出PDF失败:', error);
+                        showAlert('PDF导出失败: ' + error.message, 'danger');
+                        
+                        // 恢复状态
+                        noPrintElements.forEach(el => {
+                            el.style.visibility = '';
+                        });
+                        document.body.style.cssText = originalBodyStyle;
+                        if (currentFilter) {
+                            document.getElementById('filter-category').value = currentFilter;
+                        }
+                        currentSort.column = originalSort.column;
+                        currentSort.order = originalSort.order;
+                        renderAssetsTable(currentFilter);
+                        pdfTotalElement.style.display = originalDisplay;
+                    });
+                }, 500);
+            } catch (error) {
+                console.error('导出PDF失败:', error);
+                showAlert('PDF导出失败: ' + error.message, 'danger');
+            }
+        }
+        
+        // 备份数据
+        function backupData() {
+            try {
+                const backupData = {
+                    assets: assets,
+                    customCategories: customCategories,
+                    assetNames: assetNames,
+                    goals: goals,
+                    backupDate: new Date().toISOString()
+                };
+                
+                const dataStr = JSON.stringify(backupData, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+                
+                const exportName = `个人资产备份_${new Date().toISOString().slice(0, 10)}.json`;
+                
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportName);
+                linkElement.click();
+                
+                showAlert('数据备份成功!', 'success');
+            } catch (error) {
+                console.error('备份数据失败:', error);
+                showAlert('备份数据失败: ' + error.message, 'danger');
+            }
+        }
+        
+        // 处理恢复文件
+        function handleRestoreFile(e) {
+            const file = e.target.files[0];
+            
+            if (!file) {
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const backupData = JSON.parse(e.target.result);
+                    
+                    if (!backupData.assets || !backupData.customCategories) {
+                        throw new Error('无效的备份文件');
+                    }
+                    
+                    restoreFileData = backupData;
+                    
+                    // 显示恢复选项模态框
+                    const modal = new bootstrap.Modal(document.getElementById('restoreOptionsModal'));
+                    modal.show();
+                    
+                } catch (error) {
+                    console.error(error);
+                    showAlert('恢复失败: 文件格式不正确!', 'danger');
+                    e.target.value = '';
+                }
+            };
+            reader.onerror = function() {
+                showAlert('读取文件失败!', 'danger');
+                e.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+        
+        // 确认恢复数据
+        function confirmRestoreData() {
+            try {
+                const restoreOption = document.querySelector('input[name="restoreOption"]:checked').value;
+                
+                if (!restoreFileData) {
+                    showAlert('没有可恢复的数据!', 'danger');
+                    return;
+                }
+                
+                if (restoreOption === 'overwrite') {
+                    // 覆盖现有数据
+                    assets = restoreFileData.assets || [];
+                    customCategories = restoreFileData.customCategories || [];
+                    assetNames = restoreFileData.assetNames || [...new Set((restoreFileData.assets || []).map(asset => asset.name))];
+                    goals = restoreFileData.goals || [];
+                } else {
+                    // 合并数据
+                    // 合并资产记录 - 基于唯一标识避免重复
+                    const existingAssetIds = new Set(assets.map(a => `${a.category}-${a.name}-${a.amount}-${a.date}`));
+                    (restoreFileData.assets || []).forEach(asset => {
+                        const assetId = `${asset.category}-${asset.name}-${asset.amount}-${asset.date}`;
+                        if (!existingAssetIds.has(assetId)) {
+                            assets.push(asset);
+                        }
+                    });
+                    
+                    // 合并分类 - 避免重复
+                    const existingCategories = new Set(customCategories);
+                    (restoreFileData.customCategories || []).forEach(category => {
+                        if (!existingCategories.has(category)) {
+                            customCategories.push(category);
+                        }
+                    });
+                    
+                    // 合并资产名称 - 避免重复
+                    const existingNames = new Set(assetNames);
+                    (restoreFileData.assetNames || [...new Set((restoreFileData.assets || []).map(asset => asset.name))]).forEach(name => {
+                        if (!existingNames.has(name)) {
+                            assetNames.push(name);
+                        }
+                    });
+                    
+                    // 合并目标 - 基于ID避免重复
+                    const existingGoalIds = new Set(goals.map(g => g.id));
+                    (restoreFileData.goals || []).forEach(goal => {
+                        if (!existingGoalIds.has(goal.id)) {
+                            goals.push(goal);
+                        }
+                    });
+                }
+                
+                // 保存到本地存储
+                localStorage.setItem('personalAssets', JSON.stringify(assets));
+                localStorage.setItem('customCategories', JSON.stringify(customCategories));
+                localStorage.setItem('assetGoals', JSON.stringify(goals));
+                
+                // 关闭模态框
+                const modal = bootstrap.Modal.getInstance(document.getElementById('restoreOptionsModal'));
+                modal.hide();
+                
+                // 重置文件输入
+                document.getElementById('restore-file').value = '';
+                restoreFileData = null;
+                
+                // 更新UI
+                updateCategorySelects();
+                renderCategoryTags();
+                renderAssetsTable();
+                updateTotalAssets();
+                updateStats();
+                updateCharts();
+                renderGoalsList();
+                
+                showAlert('数据恢复成功!', 'success');
+            } catch (error) {
+                console.error('恢复数据失败:', error);
+                showAlert('恢复数据失败: ' + error.message, 'danger');
+            }
+        }
+        
+        // 显示提示
+        function showAlert(message, type) {
+            // 移除旧的提示
+            const oldAlert = document.querySelector('.alert-notification');
+            if (oldAlert) {
+                oldAlert.remove();
+            }
+            
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} alert-notification alert-dismissible fade show`;
+            alert.role = 'alert';
+            alert.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <i class="bi ${type === 'success' ? 'bi-check-circle-fill' : 
+                                      type === 'danger' ? 'bi-exclamation-triangle-fill' : 
+                                      type === 'warning' ? 'bi-exclamation-circle-fill' : 
+                                      'bi-info-circle-fill'} me-2"></i>
+                    <div>${message}</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            `;
+            
+            document.body.appendChild(alert);
+            
+            // 3秒后自动消失
+            setTimeout(() => {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
